@@ -1,0 +1,97 @@
+## home-assistant/examples/ai_tools.yaml (add-on example)
+
+# Replace HOME_ASSISTANT_IP with the IP/hostname of your Home Assistant instance.
+# The add-on listens on the configured port (default 3000). The shared secret is set in the add-on options.
+
+rest_command:
+  generate_po_token_addon:
+    url: 'http://HOME_ASSISTANT_IP:3000/generate'
+    method: 'post'
+    timeout: 60
+    headers:
+      x-api-key: 'REPLACE_WITH_ADDON_SECRET'
+  potoken_check_status:
+    url: 'http://HOME_ASSISTANT_IP:3000/status'
+    method: 'get'
+
+# REST sensor to read the current status from the add-on (/status)
+sensor:
+  - platform: rest
+    name: PoToken Status
+    resource: 'http://HOME_ASSISTANT_IP:3000/status'
+    method: GET
+    headers:
+      x-api-key: 'REPLACE_WITH_ADDON_SECRET'
+    value_template: "{{ value }}"
+    scan_interval: 3
+
+# Script to trigger generation (simple) and one that waits for completion
+script:
+  trigger_po_generator:
+    sequence:
+      - service: rest_command.generate_po_token_addon
+      - service: persistent_notification.create
+        data:
+          title: "PoToken generation"
+          message: "Generation triggered via add-on. Check the Output card for status."
+
+  trigger_po_generator_and_wait:
+    sequence:
+      - service: rest_command.generate_po_token_addon
+      - delay: '00:00:02'
+      - wait_template: "{{ states('sensor.po_token_status') == 'ok' }}"
+        timeout: '00:00:30'
+        continue_on_timeout: false
+      - choose:
+          - conditions:
+              - condition: template
+                value_template: "{{ states('sensor.po_token_status') == 'ok' }}"
+            sequence:
+              - service: persistent_notification.create
+                data:
+                  title: "PoToken Ready"
+                  message: "PoToken ready — check /local/ai-tools/latest_result.json"
+        default:
+          - service: persistent_notification.create
+            data:
+              title: "PoToken Timeout"
+              message: "PoToken generation did not finish within 30s. Check /local/ai-tools/status.txt"
+
+# Lovelace button card (use in a manual card or dashboard)
+cards:
+  - type: button
+    name: Generate PoToken
+    tap_action:
+      action: call-service
+      service: script.trigger_po_generator
+
+# Example automation: poll /status until done (simple, polling-based)
+automation:
+  - alias: 'PoToken generation - notify when done'
+    trigger:
+      - platform: state
+        entity_id: script.trigger_po_generator
+        to: 'idle'
+    action:
+      - repeat:
+          while:
+            - condition: template
+              value_template: "{{ states('sensor.potoken_status') != 'ok' and states('sensor.potoken_status') != 'error' }}"
+          sequence:
+            - service: rest_command.potoken_check_status
+            - delay: '00:00:03'
+      - service: persistent_notification.create
+        data:
+          title: "PoToken Ready"
+          message: "Check the PoToken output in the dashboard or /local/ai-tools/latest_result.json"
+
+# REST command to fetch status
+rest_command:
+  potoken_check_status:
+    url: 'http://HOME_ASSISTANT_IP:3000/status'
+    method: 'get'
+
+# Notes:
+# - Replace HOME_ASSISTANT_IP and REPLACE_WITH_ADDON_SECRET with your HA host and the add-on's webhook_secret (do not commit secrets).
+# - The add-on will mirror the outputs to /config/www/ai-tools by default, making them available at /local/ai-tools/latest_result.json
+

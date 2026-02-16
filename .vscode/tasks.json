@@ -1,0 +1,33 @@
+{
+  "version": "2.0.0",
+  "tasks": [
+    {
+      "label": "Generate PoToken (local)",
+      "type": "shell",
+      "command": "npm run generate",
+      "group": "build",
+      "presentation": {
+        "reveal": "always",
+        "panel": "dedicated"
+      }
+    },
+    {
+      "label": "Generate PoToken (remote via SSH)",
+      "type": "shell",
+      "command": "ssh -i /path/to/key -o StrictHostKeyChecking=no user@GREENBOX 'bash /home/po-generator/scripts/run_remote_generate.sh'",
+      "problemMatcher": [],
+      "presentation": {
+        "reveal": "always",
+        "panel": "shared"
+      }
+    },
+    {
+      "label": "Open output folder",
+      "type": "shell",
+      "command": "${command:workbench.action.files.openFolder} ./output",
+      "presentation": {
+        "echo": true
+      }
+    }
+  ]
+}

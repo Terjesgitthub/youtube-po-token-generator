@@ -1,0 +1,35 @@
+{
+  "name": "PoToken Runner",
+  "version": "0.1.0",
+  "slug": "po-token-runner",
+  "description": "Home Assistant add-on that runs the webhook runner to generate YouTube poToken and mirror outputs into /config/www/ai-tools",
+  "arch": [
+    "armv7",
+    "armhf",
+    "aarch64",
+    "amd64",
+    "i386"
+  ],
+  "startup": "services",
+  "boot": "auto",
+  "options": {
+    "webhook_secret": "REPLACE_ME",
+    "port": 3000,
+    "ha_www_dir": "/config/www/ai-tools"
+  },
+  "schema": {
+    "webhook_secret": "str",
+    "port": "int",
+    "ha_www_dir": "str"
+  },
+  "required": ["webhook_secret"],
+  "ports": {
+    "3000/tcp": 3000
+  },
+  "map": [
+    "config:rw"
+  ],
+  "ingress": false,
+  "host_network": false,
+  "webui": "http://[HOST]:[PORT:3000]"
+}
